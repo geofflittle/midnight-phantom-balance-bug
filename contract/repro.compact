@@ -1,0 +1,31 @@
+pragma language_version >= 0.18.0;
+
+import CompactStandardLibrary;
+
+// Minimal contract to reproduce phantom-balance bug.
+//
+// BUG: After burn (receiveShielded + sendImmediateShielded to burn address),
+// the wallet still reports the burned tokens as balance.
+//
+// Two circuits:
+//   mint — mints shielded tokens to a recipient
+//   burn — receives shielded tokens and sends them to the burn address
+
+export ledger mintNonce: Counter;
+
+constructor() {}
+
+export circuit mint(domainSep: Bytes<32>, mintAmount: Uint<64>, recipient: Bytes<32>): [] {
+  mintShieldedToken(
+    disclose(domainSep),
+    disclose(mintAmount),
+    disclose(mintNonce) as Bytes<32>,
+    left<ZswapCoinPublicKey, ContractAddress>(ZswapCoinPublicKey { bytes: disclose(recipient) })
+  );
+  mintNonce.increment(1);
+}
+
+export circuit burn(coin: ShieldedCoinInfo): [] {
+  receiveShielded(disclose(coin));
+  sendImmediateShielded(disclose(coin), disclose(shieldedBurnAddress()), disclose(coin.value));
+}

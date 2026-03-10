@@ -1,0 +1,4 @@
+node_modules/
+dist/
+contract/out/
+.midnight-private-state/
